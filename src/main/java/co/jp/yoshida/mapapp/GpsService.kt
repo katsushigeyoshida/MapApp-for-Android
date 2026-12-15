@@ -68,7 +68,7 @@ class GpsService : Service(), SensorEventListener {
     private lateinit var mLocationRequest: LocationRequest  //  GPSの要求内容(要求時間、制度...)
     private lateinit var mOnUpdateLocation: OnUpdateLocation //  GPSコールバックオブジェクト
     private lateinit var  mSensorManager: SensorManager
-    private val mIntervalTime = 5000L               //  GPS取得インターバル(ms)
+    private var mIntervalTime = 5000L               //  GPS取得インターバル(ms)
     private var mGpsFilePath = ""                   //  GPSデータ保存パス
     private var mGpsCount = 0
     private var mTitle = "DateTime,Time,Latitude,Longtude,Altitude,Speed,Bearing,Accuracy,StepCountNum,StepCount"
@@ -84,6 +84,13 @@ class GpsService : Service(), SensorEventListener {
 //        super.onCreate()
         //  通知設定(HIGH:sound,heads-up,vib DEFAULT:,vib LOW:no sound,no vib MIN:no sound,no icon, no vib)
         notificationSet(serviceName, NotificationManager.IMPORTANCE_DEFAULT, CHANNEL_ID)
+
+        //  GPSトレースの取得間隔(ms)
+        if (1000L < klib.getLongPreferences("GpsIntervalTime", 0, this))
+            mIntervalTime = klib.getLongPreferences("GpsIntervalTime", 0, this)
+        else
+            klib.setLongPreferences(mIntervalTime, "GpsIntervalTime", this)
+        Log.d(TAG, "onCreate GPS IntervalTime ${mIntervalTime}")
 
         //  GPS(FusedLocationProviderClient)の取得
         mFusedLocationClient = LocationServices.getFusedLocationProviderClient(this@GpsService)

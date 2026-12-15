@@ -75,6 +75,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     val MENU11 = 11     //  ストレージパーミッション
     val MENU12 = 12     //  アプリケーションパーミッション
     val MENU13 = 13     //  地図の切り替え
+    val MENU14 = 14     //  GPS取得間隔の設定
 
     //  オプションサブメニュー(画面登録)
     val mMapDispMenu = listOf(
@@ -93,8 +94,15 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         "距離測定開始"
     )
 
+    //  マークの大きさの項目
     val mMarkSizeMenu = listOf(
-        "0.3", "0.5", "0.7", "1.0", "1.2", "1.5", "1.7", "2.0", "2.5", "3.0", "4.0", "5.0")
+        "0.3", "0.5", "0.7", "1.0", "1.2", "1.5", "1.7", "2.0", "2.5", "3.0", "4.0", "5.0"
+    )
+
+    //  GPSの取得間隔(sec)
+    val mGpsIntervalTimeMenu = listOf(
+        "2", "5", "10", "15", "20", "30"
+    )
 
     enum class WebFileDownLoad {                    //  WebFileのダウンロードモード
         NORMAL,                         //  地図ファイルなしでかつ登録データなしの時にダウンロード
@@ -123,6 +131,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     var mGpsTraceCurYear = 2026                     //  Gpsトレースの対象年
     val handler = Handler(Looper.getMainLooper())   //  Handlerw@でUIを制御
     val mGpsInterval = 5000L                        //  GPSトレース表示のインターバル(ms)
+    var mGpsIntervalTime = 5000L                    //  GPS取得インターバル(ms)
     var mDataFolder = ""                            //  データ保存ディレクトリ
     var mMapInfoDataPath = "MapDataList.csv"        //  地図データリストファイル名
 
@@ -174,6 +183,12 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         setContentView(R.layout.activity_main)
         mAppTitle = getString(R.string.app_name)
         mGpsTraceCurYear = klib.getNowDate("yyyy").toInt()      //  GPSトレースデータの対象年
+        //  GPSトレースの取得間隔(ms)
+        if (1000L < klib.getLongPreferences("GpsIntervalTime", 0, this))
+            mGpsIntervalTime = klib.getLongPreferences("GpsIntervalTime", 0, this)
+        else
+            klib.setLongPreferences(mGpsIntervalTime, "GpsIntervalTime", this)
+        Log.d(TAG, "onCreate GPS IntervalTime ${mGpsIntervalTime}")
 
         initContent()
         initDataFolder()
@@ -416,6 +431,8 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         item2.setIcon(android.R.drawable.ic_menu_set_as)
         val item13 = menu.add(Menu.NONE, MENU13, Menu.NONE, "地図の切替")
         item13.setIcon(android.R.drawable.ic_menu_set_as)
+        val item14 = menu.add(Menu.NONE, MENU14, Menu.NONE, "GPS取得間隔の切替")
+        item14.setIcon(android.R.drawable.ic_menu_set_as)
         val item10 = menu.add(Menu.NONE, MENU10, Menu.NONE, "アプリデータ情報")
         item10.setIcon(android.R.drawable.ic_menu_set_as)
         val item11 = menu.add(Menu.NONE, MENU11, Menu.NONE, "ストレージパーミッション")
@@ -488,6 +505,9 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             }
             MENU13 -> {         //  地図の切り替え
                 setMapInfoData()
+            }
+            MENU14 -> {         //  GPS取得間隔の切り替え
+                setGpsIntervalTime()
             }
         }
         return super.onOptionsItemSelected(item)
@@ -1708,8 +1728,24 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
     }
 
+    /**
+     * GPS取得間隔を設定
+     */
+    fun setGpsIntervalTime() {
+        klib.setMenuDialog(this, "GPS取得間隔(" + "%d".format(mGpsIntervalTime / 1000L) + "sec)",
+        mGpsIntervalTimeMenu, iGpsIntervalTimeOperation)
+    }
 
     /**
+     * GPS取得間隔を設定
+     */
+    var iGpsIntervalTimeOperation = Consumer<String> { s ->
+        mGpsIntervalTime = s.toLong() * 1000L
+        klib.setLongPreferences(mGpsIntervalTime, "GpsIntervalTime", this)
+    }
+
+
+/**
      * コンテンツ(コントロール)の初期化
      */
     fun initContent(){
